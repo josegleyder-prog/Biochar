@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panel Check-in · Biochar Tolima</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --green-deep: #0a4a2e;
+    --green-mid:  #1a7a4a;
+    --green-soft: #2db06a;
+    --green-pale: #d4f0e2;
+    --gold:       #e8b84b;
+    --amber-pale: #fdf3dc;
+    --red-pale:   #fde8e8;
+    --red:        #c0392b;
+    --amber:      #b07d0a;
+    --cream:      #f9f5ec;
+    --text:       #1a2e22;
+    --muted:      #5a7a68;
+    --border:     #dde8e2;
+  }
+  html, body {
+    min-height: 100%;
+    background: var(--cream);
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(45,176,106,0.12) 0%, transparent 65%);
+    pointer-events: none; z-index: 0;
+  }
+  .wrap { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+  /* header */
+  .header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem; }
+  .header-left {}
+  .eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+  .eyebrow-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green-soft); animation: blink 2s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  h1 { font-family: 'DM Serif Display', serif; font-size: 30px; font-weight: 400; color: var(--green-deep); }
+  .date-tag { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .header-right { display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; }
+  .btn-small { padding: 8px 14px; font-size: 13px; font-family: 'DM Sans', sans-serif; font-weight: 500; border: 1.5px solid var(--border); border-radius: 10px; background: #fff; color: var(--text); cursor: pointer; transition: background 0.15s; }
+  .btn-small:hover { background: var(--green-pale); border-color: var(--green-soft); }
+  .btn-danger { border-color: #f5c0c0; color: var(--red); }
+  .btn-danger:hover { background: var(--red-pale); }
+
+  /* metrics */
+  .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 1.5rem; }
+  .metric { background: #fff; border: 1.5px solid var(--border); border-radius: 16px; padding: 1.25rem 1rem; text-align: center; }
+  .metric-num { font-family: 'DM Serif Display', serif; font-size: 42px; color: var(--green-deep); line-height: 1; margin-bottom: 4px; }
+  .metric-num.ok    { color: var(--green-mid); }
+  .metric-num.pend  { color: var(--amber); }
+  .metric-num.miss  { color: var(--red); }
+  .metric-label { font-size: 12px; color: var(--muted); font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; }
+  .metric-sub { font-size: 11px; color: #aaa; margin-top: 2px; }
+
+  /* progress bar */
+  .progress-wrap { background: #fff; border: 1.5px solid var(--border); border-radius: 16px; padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  .progress-bar { height: 8px; border-radius: 99px; background: #eee; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--green-soft), var(--green-mid)); transition: width 0.6s ease; }
+
+  /* filter tabs */
+  .filter-row { display: flex; gap: 6px; margin-bottom: 1rem; flex-wrap: wrap; }
+  .filter-btn { padding: 6px 14px; font-size: 13px; font-family: 'DM Sans', sans-serif; border: 1.5px solid var(--border); border-radius: 20px; background: #fff; color: var(--muted); cursor: pointer; transition: all 0.15s; }
+  .filter-btn.active { background: var(--green-deep); color: #fff; border-color: var(--green-deep); }
+
+  /* worker list */
+  .worker-card {
+    background: #fff;
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 1rem 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+    transition: box-shadow 0.15s;
+  }
+  .worker-card:hover { box-shadow: 0 2px 12px rgba(10,74,46,0.08); }
+  .worker-card.ok    { border-left: 4px solid var(--green-soft); }
+  .worker-card.pending { border-left: 4px solid var(--gold); }
+  .worker-card.missing { border-left: 4px solid #e05a5a; }
+
+  .avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 600; flex-shrink: 0;
+  }
+  .av-ok      { background: var(--green-pale); color: var(--green-deep); }
+  .av-pending { background: var(--amber-pale); color: var(--amber); }
+  .av-missing { background: var(--red-pale);   color: var(--red); }
+
+  .worker-body { flex: 1; min-width: 0; }
+  .worker-name { font-size: 15px; font-weight: 600; color: var(--text); }
+  .worker-meta { font-size: 12px; color: var(--muted); margin-top: 2px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .worker-novedad { font-size: 13px; color: var(--muted); font-style: italic; margin-top: 4px; }
+
+  .status-badge {
+    padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; white-space: nowrap; flex-shrink: 0;
+  }
+  .badge-ok      { background: var(--green-pale); color: var(--green-deep); }
+  .badge-pending { background: var(--amber-pale); color: var(--amber); }
+  .badge-missing { background: var(--red-pale);   color: var(--red); }
+
+  .override-btn {
+    padding: 4px 10px; font-size: 12px; font-family: 'DM Sans', sans-serif;
+    border: 1.5px solid var(--border); border-radius: 8px; background: none;
+    color: var(--muted); cursor: pointer; flex-shrink: 0;
+  }
+  .override-btn:hover { background: var(--green-pale); border-color: var(--green-soft); color: var(--green-deep); }
+
+  .empty { text-align: center; padding: 3rem 1rem; color: var(--muted); font-size: 14px; }
+
+  /* demo banner */
+  .demo-banner { background: var(--amber-pale); border: 1.5px solid #f0d070; border-radius: 12px; padding: 10px 16px; font-size: 13px; color: var(--amber); margin-bottom: 1.5rem; display: flex; align-items: center; gap: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="demo-banner">
+    ⚠️ <span>Panel demo — en producción, los check-ins se cargan desde el servidor. <strong>Los datos de ejemplo son ficticios.</strong></span>
+  </div>
+
+  <div class="header">
+    <div class="header-left">
+      <div class="eyebrow"><div class="eyebrow-dot"></div> Biochar Tolima · Coordinación</div>
+      <h1>Check-in diario</h1>
+      <p class="date-tag" id="fecha-hoy"></p>
+    </div>
+    <div class="header-right">
+      <button class="btn-small" onclick="exportar()">↓ Exportar CSV</button>
+      <button class="btn-small btn-danger" onclick="limpiar()">Reiniciar día</button>
+    </div>
+  </div>
+
+  <div class="metrics">
+    <div class="metric">
+      <div class="metric-num ok" id="cnt-ok">0</div>
+      <div class="metric-label">Confirmados</div>
+      <div class="metric-sub" id="sub-ok"></div>
+    </div>
+    <div class="metric">
+      <div class="metric-num pend" id="cnt-pend">0</div>
+      <div class="metric-label">Pendientes</div>
+      <div class="metric-sub">Esperando respuesta</div>
+    </div>
+    <div class="metric">
+      <div class="metric-num miss" id="cnt-miss">0</div>
+      <div class="metric-label">Sin respuesta</div>
+      <div class="metric-sub">Requieren seguimiento</div>
+    </div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-label">
+      <span>Cobertura del día</span>
+      <span id="pct-text">0%</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+  </div>
+
+  <div class="filter-row">
+    <button class="filter-btn active" onclick="setFilter('todos',this)">Todos</button>
+    <button class="filter-btn" onclick="setFilter('ok',this)">Confirmados</button>
+    <button class="filter-btn" onclick="setFilter('pending',this)">Pendientes</button>
+    <button class="filter-btn" onclick="setFilter('missing',this)">Sin respuesta</button>
+    <button class="filter-btn" onclick="setFilter('Ataco',this)">Ataco</button>
+    <button class="filter-btn" onclick="setFilter('Planadas',this)">Planadas</button>
+  </div>
+
+  <div id="worker-list"></div>
+
+</div>
+
+<script>
+// Demo data — replace with your real worker list
+const WORKERS = [
+  { id: 1, nombre: "Extensionista 1", cluster: "Ataco" },
+  { id: 2, nombre: "Extensionista 2", cluster: "Ataco" },
+  { id: 3, nombre: "Extensionista 3", cluster: "Planadas" },
+  { id: 4, nombre: "Extensionista 4", cluster: "Planadas" },
+  { id: 5, nombre: "Extensionista 5", cluster: "Ataco" },
+  { id: 6, nombre: "Extensionista 6", cluster: "Planadas" },
+];
+
+// Demo checkins (simulating some responses)
+let checkins = [
+  { nombre: "Extensionista 1", novedad: "Sin novedad", hora: "5:48 PM" },
+  { nombre: "Extensionista 2", novedad: "Sin novedad", hora: "6:02 PM" },
+  { nombre: "Extensionista 5", novedad: "Tuve que esperar transporte, todo bien", hora: "6:17 PM" },
+];
+
+let manualOk = new Set(); // workers manually confirmed by coordinator
+let currentFilter = 'todos';
+
+function getStatus(w) {
+  if (manualOk.has(w.id)) return 'ok';
+  const ci = checkins.find(c => c.nombre === w.nombre);
+  if (ci) return 'ok';
+  return 'pending'; // would be 'missing' after cutoff hour
+}
+
+function getCheckin(w) { return checkins.find(c => c.nombre === w.nombre); }
+
+function initials(n) { return n.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase(); }
+
+function render() {
+  const ok    = WORKERS.filter(w => getStatus(w) === 'ok').length;
+  const pend  = WORKERS.filter(w => getStatus(w) === 'pending').length;
+  const miss  = WORKERS.filter(w => getStatus(w) === 'missing').length;
+  const total = WORKERS.length;
+  const pct   = Math.round(ok / total * 100);
+
+  document.getElementById('cnt-ok').textContent   = ok;
+  document.getElementById('cnt-pend').textContent  = pend;
+  document.getElementById('cnt-miss').textContent  = miss;
+  document.getElementById('sub-ok').textContent    = `de ${total} trabajadores`;
+  document.getElementById('pct-text').textContent  = pct + '%';
+  document.getElementById('progress-fill').style.width = pct + '%';
+
+  let list = WORKERS.map(w => ({ ...w, status: getStatus(w), ci: getCheckin(w) }));
+
+  if (currentFilter === 'ok')      list = list.filter(w => w.status === 'ok');
+  else if (currentFilter === 'pending') list = list.filter(w => w.status === 'pending');
+  else if (currentFilter === 'missing') list = list.filter(w => w.status === 'missing');
+  else if (currentFilter === 'Ataco')   list = list.filter(w => w.cluster === 'Ataco');
+  else if (currentFilter === 'Planadas') list = list.filter(w => w.cluster === 'Planadas');
+
+  const container = document.getElementById('worker-list');
+  if (!list.length) { container.innerHTML = '<div class="empty">Sin trabajadores en esta categoría</div>'; return; }
+
+  container.innerHTML = list.map(w => {
+    const badgeClass  = { ok:'badge-ok', pending:'badge-pending', missing:'badge-missing' }[w.status];
+    const avClass     = { ok:'av-ok',    pending:'av-pending',    missing:'av-missing'    }[w.status];
+    const badgeLabel  = { ok:'✓ En casa', pending:'Pendiente', missing:'Sin respuesta' }[w.status];
+    const novedadLine = w.ci && w.ci.novedad ? `<div class="worker-novedad">"${w.ci.novedad}"</div>` : '';
+    const horaLine    = w.ci ? ` · ${w.ci.hora}` : '';
+    const overrideBtn = w.status !== 'ok'
+      ? `<button class="override-btn" onclick="marcarOk(${w.id})">Confirmar ✓</button>` : '';
+    return `<div class="worker-card ${w.status}">
+      <div class="avatar ${avClass}">${initials(w.nombre)}</div>
+      <div class="worker-body">
+        <div class="worker-name">${w.nombre}</div>
+        <div class="worker-meta"><span>${w.cluster}</span>${horaLine}</div>
+        ${novedadLine}
+      </div>
+      <span class="status-badge ${badgeClass}">${badgeLabel}</span>
+      ${overrideBtn}
+    </div>`;
+  }).join('');
+}
+
+function marcarOk(id) { manualOk.add(id); render(); }
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+function exportar() {
+  const rows = [['Nombre','Clúster','Estado','Hora','Novedad']];
+  WORKERS.forEach(w => {
+    const s = getStatus(w);
+    const ci = getCheckin(w);
+    rows.push([w.nombre, w.cluster, s, ci ? ci.hora : '—', ci ? ci.novedad : '—']);
+  });
+  const csv = rows.map(r => r.map(v => `"${v}"`).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'checkin-' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+}
+
+function limpiar() {
+  if (confirm('¿Reiniciar los check-ins del día? Esto borra todos los registros.')) {
+    checkins = [];
+    manualOk.clear();
+    render();
+  }
+}
+
+// Date display
+const d = new Date();
+document.getElementById('fecha-hoy').textContent =
+  d.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+render();
+
+// Poll localStorage for new checkins from the worker page (same-origin only)
+setInterval(() => {
+  const saved = JSON.parse(localStorage.getItem('checkins') || '[]');
+  const today = new Date().toLocaleDateString('es-CO');
+  const fresh = saved.filter(c => c.fecha && c.fecha.includes(new Date().getDate()));
+  fresh.forEach(c => {
+    if (!checkins.find(x => x.nombre === c.nombre)) {
+      checkins.push(c);
+    }
+  });
+  render();
+}, 3000);
+</script>
+</body>
+</html>
